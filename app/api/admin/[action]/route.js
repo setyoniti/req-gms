@@ -4,6 +4,8 @@ import { buildInterviewPdf } from "@/lib/interview-pdf.mjs";
 import { TESTS, db, dbMany, databaseErrorMessage, setCookie, getCookie, checkPassword, duration, finish } from "@/lib/core";
 import { IMPORT_TEMPLATES } from "@/lib/import-templates";
 
+export const runtime = "nodejs";
+
 const fail = (error, status = 400) => Response.json({ error }, { status });
 const sheetAccessError = e => e instanceof Error && (
   e.message === "Akses ditolak" || e.message === "APPS_SCRIPT_URL belum diatur" || e.message === "APPS_SCRIPT_SECRET belum diatur"
@@ -65,6 +67,10 @@ async function results(date) {
     };
   }
   return Object.values(people);
+}
+async function interviewRecord(id) {
+  const { Interview: records } = await dbMany(["Interview"], { Interview: { id } });
+  return records.find(record => record.id === id) || null;
 }
 const displayScore = (kode, result) => {
   if (!result) return "Belum dikerjakan";
@@ -222,18 +228,20 @@ export async function GET(req, { params }) {
     if (action === "interview") {
       const id = new URL(req.url).searchParams.get("id") || "";
       if (!/^[a-f0-9]{64}$/.test(id)) return fail("Identitas kandidat tidak valid");
-      const data = (await db("list", "Interview")).find(record => record.id === id) || null;
+      const data = await interviewRecord(id);
       return Response.json({ data });
     }
     if (action === "interview-pdf") {
       const id = new URL(req.url).searchParams.get("id") || "";
       if (!/^[a-f0-9]{64}$/.test(id)) return fail("Identitas kandidat tidak valid");
-      const record = (await db("list", "Interview")).find(item => item.id === id);
+      const record = await interviewRecord(id);
       if (!record) return fail("Simpan hasil interview sebelum mengunduh PDF", 404);
       const pdf = await buildInterviewPdf(record);
+      const date = String(record.tanggal || "").replace(/[^\d-]/g, "") || "interview";
       return new Response(pdf, { headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="hasil-interview-${record.tanggal}-${id.slice(0, 8)}.pdf"`
+        "Content-Disposition": `attachment; filename="hasil-interview-${date}-${id.slice(0, 8)}.pdf"`,
+        "Cache-Control": "no-store"
       } });
     }
     if (action === "template") {

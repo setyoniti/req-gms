@@ -82,6 +82,7 @@ export default function Admin() {
   const [interviewLoading, setInterviewLoading] = useState(false);
   const [interviewSaving, setInterviewSaving] = useState(false);
   const [interviewSaved, setInterviewSaved] = useState(false);
+  const [interviewPdfDownloading, setInterviewPdfDownloading] = useState(false);
   const [interviewError, setInterviewError] = useState("");
 
   useEffect(() => {
@@ -200,6 +201,37 @@ export default function Admin() {
       setInterviewError(error.message || "Gagal menyimpan interview");
     } finally {
       setInterviewSaving(false);
+    }
+  };
+  const downloadInterviewPdf = async () => {
+    if (!interviewTarget) return;
+    setInterviewPdfDownloading(true);
+    setInterviewError("");
+    try {
+      const response = await fetch(`/api/admin/interview-pdf?id=${encodeURIComponent(interviewTarget.id)}`, {
+        cache: "no-store"
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok || !contentType.toLowerCase().includes("application/pdf")) {
+        const result = await response.json().catch(() => null);
+        if (response.status === 401) setAuthenticated(false);
+        throw new Error(result?.error || "Server tidak mengirim file PDF yang valid. Coba simpan interview lalu unduh kembali.");
+      }
+      const pdf = await response.blob();
+      if (!pdf.size) throw new Error("File PDF kosong. Coba unduh kembali.");
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `hasil-interview-${interviewForm?.tanggal || "kandidat"}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setInterviewError("PDF berhasil diunduh.");
+    } catch (error) {
+      setInterviewError(error.message || "Gagal mengunduh PDF interview. Coba lagi.");
+    } finally {
+      setInterviewPdfDownloading(false);
     }
   };
   const interviewScore = kode => {
@@ -377,9 +409,10 @@ export default function Admin() {
         </div>
         {!interviewLoading && interviewForm && <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-slate-50 px-5 py-4">
           <div className="flex flex-wrap gap-2">
-            {interviewSaved && <a className="btn !bg-slate-700" href={`/api/admin/interview-pdf?id=${encodeURIComponent(interviewTarget.id)}`}>
-              Unduh PDF
-            </a>}
+            {interviewSaved && <button type="button" className="btn !bg-slate-700"
+              onClick={downloadInterviewPdf} disabled={interviewPdfDownloading || interviewSaving}>
+              {interviewPdfDownloading ? "Menyiapkan PDF..." : "Unduh PDF"}
+            </button>}
             <button type="button" className="btn !bg-slate-200 !text-slate-800 hover:!bg-slate-300"
               onClick={() => setInterviewTarget(null)} disabled={interviewSaving}>Tutup</button>
           </div>
