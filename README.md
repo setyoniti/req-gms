@@ -13,7 +13,7 @@
 1. Di dashboard, pilih tanggal tes lalu klik **Tampilkan hasil**. Nilai AN dan RA ditampilkan sebagai jumlah benar/total soal; GE sebagai total poin; KP sebagai persentase tertinggi per bagian.
 2. Klik **Interview** pada kandidat untuk mengisi tanggal interview, jabatan, komunikasi, usia, soft skill, hard skill, motivasi, pengalaman, referensi, riwayat kesehatan, kesimpulan, catatan opsional, dan interviewer.
 3. Satu hasil interview tersimpan per identitas nama+nomor HP. Membuka kembali formulir akan memuat data yang tersimpan untuk diperbarui. PDF dapat diunduh setelah data berhasil disimpan.
-4. Sheet `Interview` dibuat otomatis oleh Apps Script. Setelah memperbarui `apps-script/Code.gs`, terbitkan **New version** di Manage deployments agar penyimpanan interview/PDF dan pembacaan data terfilter sekaligus aktif. Jika deployment lama masih digunakan, aplikasi tetap memakai pembacaan kompatibel sampai script diperbarui.
+4. Sheet `Interview` dibuat otomatis oleh Apps Script. Pastikan deployment Web App menggunakan versi terbaru `apps-script/Code.gs` agar sheet `Interview` dikenali saat data interview dibaca untuk PDF. Jika muncul pesan bahwa data interview gagal diambil, buka **Manage deployments**, edit deployment yang digunakan, pilih **New version**, lalu deploy kembali dengan URL yang sama.
 5. **Export Excel** menghasilkan sheet rekap nilai dan detail per bagian Tes Koran dengan judul, header berformat, filter, lebar kolom yang sesuai, dan baris judul/header yang dibekukan.
 
 # Performa Pemanggilan Data

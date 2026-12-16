@@ -11,7 +11,7 @@ const sheetAccessError = e => e instanceof Error && (
   e.message === "Akses ditolak" || e.message === "APPS_SCRIPT_URL belum diatur" || e.message === "APPS_SCRIPT_SECRET belum diatur"
 );
 const sheetAccessMessage = "Apps Script menolak akses. Samakan Script Property SECRET dengan APPS_SCRIPT_SECRET di .env.local.";
-const scriptUpdateMessage = "Apps Script belum diperbarui. Deploy ulang versi terbaru apps-script/Code.gs untuk mengaktifkan fitur ini.";
+const scriptUpdateMessage = "Apps Script belum diperbarui. Deploy ulang versi terbaru apps-script/Code.gs agar sheet Interview dan fitur PDF dapat digunakan.";
 const scriptUpdateError = e => e instanceof Error && (
   e.message.includes("Apps Script belum diperbarui") || e.message === "Sheet tidak diizinkan"
 );
@@ -236,7 +236,13 @@ export async function GET(req, { params }) {
       if (!/^[a-f0-9]{64}$/.test(id)) return fail("Identitas kandidat tidak valid");
       const record = await interviewRecord(id);
       if (!record) return fail("Simpan hasil interview sebelum mengunduh PDF", 404);
-      const pdf = await buildInterviewPdf(record);
+      let pdf;
+      try {
+        pdf = await buildInterviewPdf(record);
+      } catch (error) {
+        console.error("Gagal membuat PDF interview", error);
+        return fail("Gagal membuat file PDF interview. Periksa isi data interview dan coba kembali.", 500);
+      }
       const date = String(record.tanggal || "").replace(/[^\d-]/g, "") || "interview";
       return new Response(pdf, { headers: {
         "Content-Type": "application/pdf",
@@ -294,6 +300,11 @@ export async function GET(req, { params }) {
       "Content-Disposition": `attachment; filename="hasil-tes-${date.replace(/[^\d-]/g, "")}.xlsx"` } });
   } catch (e) {
     console.error(e);
-    return fail(deploymentError(e) || adminDatabaseError(e) || "Gagal mengambil data", 500);
+    const message = deploymentError(e) || adminDatabaseError(e);
+    if (message) return fail(message, 500);
+    if (action === "interview" || action === "interview-pdf") {
+      return fail("Gagal mengambil data interview dari Google Sheets. Pastikan Apps Script versi terbaru sudah di-deploy dan sheet Interview dapat diakses.", 500);
+    }
+    return fail("Gagal mengambil data", 500);
   }
 }
