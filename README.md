@@ -7,7 +7,7 @@
    node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log(s+':'+c.scryptSync(process.argv[1],s,32).toString('hex'))" PASSWORD_ANDA
 5. Jalankan `npm install` lalu `npm run dev`.
 6. Buka `/admin` dan login. Admin dapat membuat satu kode akses 4 digit yang berlaku 1 menit untuk semua kategori.
-7. Vercel: push ke GitHub, import, isi environment variables, deploy.
+7. Vercel: push ke GitHub, import, lalu isi environment variables untuk **Production** sebelum deploy: `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`, `SESSION_SECRET`, `ADMIN_USERNAME`, dan `ADMIN_PASSWORD_HASH`. Buat hash `scrypt` dengan perintah di langkah 4; untuk akun admin lokal, username yang digunakan adalah `admin`. Jika environment diubah, redeploy deployment production.
 
 # Hasil Tes dan Interview
 1. Di dashboard, pilih tanggal tes lalu klik **Tampilkan hasil**. Nilai AN dan RA ditampilkan sebagai jumlah benar/total soal; GE sebagai total poin; KP sebagai persentase tertinggi per bagian.

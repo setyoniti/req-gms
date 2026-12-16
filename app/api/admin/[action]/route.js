@@ -115,9 +115,17 @@ export async function POST(req, { params }) {
   try {
     const { action } = await params;
     if (action === "login") {
-      const { user, password } = await req.json();
-      if (user !== process.env.ADMIN_USERNAME || !checkPassword(String(password))) return fail("Username atau password salah", 401);
-      await setCookie("admin", { user }, 28800);
+      const body = await req.json();
+      const user = String(body?.user || "").trim();
+      const password = String(body?.password || "");
+      const adminUsername = String(process.env.ADMIN_USERNAME || "").trim();
+      const passwordHash = String(process.env.ADMIN_PASSWORD_HASH || "");
+      const sessionSecret = String(process.env.SESSION_SECRET || "");
+      if (!adminUsername || !/^[a-f0-9]{32}:[a-f0-9]{64}$/i.test(passwordHash) || Buffer.byteLength(sessionSecret) < 32) {
+        return fail("Login admin belum dikonfigurasi dengan benar di environment production. Atur ADMIN_USERNAME, ADMIN_PASSWORD_HASH, dan SESSION_SECRET, lalu deploy ulang.", 503);
+      }
+      if (user !== adminUsername || !checkPassword(password)) return fail("Username atau password salah. Periksa akun dan environment pada deployment yang sedang dibuka.", 401);
+      await setCookie("admin", { user: adminUsername }, 28800);
       return Response.json({ ok: true });
     }
     if (!(await getCookie("admin"))) return fail("Harus login", 401);
