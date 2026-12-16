@@ -1,0 +1,1 @@
+{"name":"tes-rekrutmen","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"exceljs":"^4.4.0","next":"^15","pdfkit":"^0.21.0","react":"^19","react-dom":"^19"},"devDependencies":{"@tailwindcss/postcss":"^4","tailwindcss":"^4"}}
