@@ -239,9 +239,13 @@ export async function GET(req, { params }) {
       let pdf;
       try {
         pdf = await buildInterviewPdf(record);
+        if (!Buffer.isBuffer(pdf) || pdf.length < 5 || pdf.toString("ascii", 0, 5) !== "%PDF-") {
+          throw new Error("Generator menghasilkan berkas PDF yang tidak valid");
+        }
       } catch (error) {
         console.error("Gagal membuat PDF interview", error);
-        return fail("Gagal membuat file PDF interview. Periksa isi data interview dan coba kembali.", 500);
+        const detail = error instanceof Error ? error.message : String(error);
+        return fail(`Gagal membuat file PDF interview: ${detail}`, 500);
       }
       const date = String(record.tanggal || "").replace(/[^\d-]/g, "") || "interview";
       return new Response(pdf, { headers: {
