@@ -150,7 +150,7 @@ export default function Admin() {
   const secondsLeft = accessCode ? Math.max(0, Math.ceil((accessCode.remainingAtReceipt - (now - accessCode.receivedAt)) / 1000)) : 0;
   const example = IMPORT_TEMPLATES[templateCode];
   const filteredRows = rows ? rows.filter(p => `${p.nama} ${p.hp}`.toLowerCase().includes(find.toLowerCase())) : [];
-  const messageFailed = /gagal|tidak|salah|akses|belum diatur/i.test(msg);
+  const messageFailed = /gagal|tidak|salah|akses|belum diatur|belum dikonfigurasi|Apps Script/i.test(msg);
   const messageTone = messageFailed ? "border-rose-200 bg-rose-50 text-rose-800" : "border-sky-200 bg-sky-50 text-sky-800";
   const openInterview = async person => {
     setInterviewTarget(person);

@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { createHash } from "crypto";
 import { buildInterviewPdf } from "@/lib/interview-pdf.mjs";
-import { TESTS, db, dbMany, setCookie, getCookie, checkPassword, duration, finish } from "@/lib/core";
+import { TESTS, db, dbMany, databaseErrorMessage, setCookie, getCookie, checkPassword, duration, finish } from "@/lib/core";
 import { IMPORT_TEMPLATES } from "@/lib/import-templates";
 
 const fail = (error, status = 400) => Response.json({ error }, { status });
@@ -30,6 +30,7 @@ const interviewFields = [
 ];
 const conclusions = ["Dapat disarankan", "Masih disarankan", "Tidak disarankan"];
 const deploymentError = e => scriptUpdateError(e) ? scriptUpdateMessage : null;
+const adminDatabaseError = e => databaseErrorMessage(e) || (sheetAccessError(e) ? sheetAccessMessage : null);
 
 async function results(date) {
   const { Sesi: rows } = await dbMany(["Sesi"], { Sesi: { tanggal: date } });
@@ -119,7 +120,7 @@ export async function POST(req, { params }) {
       const user = String(body?.user || "").trim();
       const password = String(body?.password || "");
       const adminUsername = String(process.env.ADMIN_USERNAME || "").trim();
-      const passwordHash = String(process.env.ADMIN_PASSWORD_HASH || "");
+      const passwordHash = String(process.env.ADMIN_PASSWORD_HASH || "").trim();
       const sessionSecret = String(process.env.SESSION_SECRET || "");
       if (!adminUsername || !/^[a-f0-9]{32}:[a-f0-9]{64}$/i.test(passwordHash) || Buffer.byteLength(sessionSecret) < 32) {
         return fail("Login admin belum dikonfigurasi dengan benar di environment production. Atur ADMIN_USERNAME, ADMIN_PASSWORD_HASH, dan SESSION_SECRET, lalu deploy ulang.", 503);
@@ -209,7 +210,7 @@ export async function POST(req, { params }) {
     return Response.json({ message: `${rows.length} soal ${kode} berhasil diimpor` });
   } catch (e) {
     console.error(e);
-    return fail(deploymentError(e) || (sheetAccessError(e) ? sheetAccessMessage : "Gagal memproses. Periksa data dan koneksi Google Sheets"), 500);
+    return fail(deploymentError(e) || adminDatabaseError(e) || "Gagal memproses. Periksa data dan koneksi Google Sheets", 500);
   }
 }
 
@@ -285,6 +286,6 @@ export async function GET(req, { params }) {
       "Content-Disposition": `attachment; filename="hasil-tes-${date.replace(/[^\d-]/g, "")}.xlsx"` } });
   } catch (e) {
     console.error(e);
-    return fail(deploymentError(e) || (sheetAccessError(e) ? sheetAccessMessage : "Gagal mengambil data"), 500);
+    return fail(deploymentError(e) || adminDatabaseError(e) || "Gagal mengambil data", 500);
   }
 }

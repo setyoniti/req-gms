@@ -12,7 +12,7 @@ const clock = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 
 
 function Notice({ message }) {
   if (!message) return null;
-  const failed = /gagal|bermasalah|periksa|salah|kedaluwarsa|mengikuti/i.test(message);
+  const failed = /gagal|bermasalah|periksa|salah|kedaluwarsa|mengikuti|belum dikonfigurasi|tidak merespons|tidak dapat terhubung|menolak akses|Apps Script/i.test(message);
   const saved = /tersimpan/i.test(message);
   const tone = failed ? "border-rose-200 bg-rose-50 text-rose-800" : saved ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sky-200 bg-sky-50 text-sky-800";
   return <div role={failed ? "alert" : "status"} aria-live={failed ? "assertive" : "polite"} className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm shadow-sm ${tone}`}>

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { TESTS, db, dbMany, setCookie, getCookie, duration, finish } from "@/lib/core";
+import { TESTS, db, dbMany, databaseErrorMessage, setCookie, getCookie, duration, finish } from "@/lib/core";
 
 const fail = (error, status = 400) => Response.json({ error }, { status });
 
@@ -7,6 +7,9 @@ export async function POST(req, { params }) {
   try {
     const { action } = await params;
     const body = await req.json();
+    if (Buffer.byteLength(String(process.env.SESSION_SECRET || "").trim()) < 32) {
+      return fail("SESSION_SECRET belum dikonfigurasi dengan benar di environment deployment. Atur secret acak minimal 32 karakter, lalu deploy ulang.", 503);
+    }
     if (action === "start") {
       const { kode } = body, nama = String(body.nama || "").trim().slice(0, 80), hp = String(body.hp || "").trim();
       if (!TESTS[kode]) return fail("Kategori tes tidak ditemukan");
@@ -51,7 +54,8 @@ export async function POST(req, { params }) {
     });
   } catch (e) {
     console.error(e);
-    if (e instanceof Error && e.message.includes("Apps Script belum diperbarui")) return fail(e.message, 503);
+    const message = databaseErrorMessage(e);
+    if (message) return fail(message, 503);
     return fail("Server bermasalah, coba lagi", 500);
   }
 }
